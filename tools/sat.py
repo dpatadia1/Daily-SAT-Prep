@@ -11,6 +11,7 @@
   python3 tools/sat.py email PAGE [--results R.json]          D's daily email as JSON (subject, body, htmlBody)
   python3 tools/sat.py reminder PAGE                          a "your set is still open" email as JSON
   python3 tools/sat.py status --outcome WORD                  write status.json (heartbeat; no scores)
+  python3 tools/sat.py pushed                                 exit 0 only if GitHub's main == this commit
 
 Scores never go into this public repo: they live only in the results emails.
 The level state travels with each page (LEVEL_STATE in its daily data).
@@ -753,12 +754,28 @@ def cmd_latest(a):
 
 def cmd_status(a):
     ps = pages()
-    st = {"last_run_utc": dt.datetime.utcnow().replace(microsecond=0).isoformat() + "Z",
+    st = {"last_run_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
           "last_run_et": now_et().strftime("%Y-%m-%d %H:%M"),
           "outcome": a.outcome, "latest_set": ps[-1][:10] if ps else None}
     with open(os.path.join(REPO, "status.json"), "w", encoding="utf-8") as f:
         f.write(json.dumps(st, indent=2) + "\n")
     print(json.dumps(st))
+
+
+def cmd_pushed(a):
+    """Exit 0 only if GitHub's main is exactly this checkout's HEAD (i.e. the push really landed)."""
+    def git(*args):
+        r = subprocess.run(["git", *args], cwd=REPO, capture_output=True, text=True, timeout=120)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    _, branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    _, local = git("rev-parse", "HEAD")
+    code, remote = git("ls-remote", "origin", "refs/heads/main")
+    remote_sha = remote.split()[0] if code == 0 and remote else ""
+    ok = bool(local) and local == remote_sha
+    print(json.dumps({"ok": ok, "branch": branch, "local_head": local, "github_main": remote_sha or remote,
+                      "hint": "" if ok else "GitHub does not have this commit. If branch is HEAD (detached), run "
+                              "'git checkout -B main origin/main' BEFORE committing, or push with 'git push origin HEAD:main'."}))
+    sys.exit(0 if ok else 1)
 
 
 def main():
@@ -774,6 +791,7 @@ def main():
     x = sp.add_parser("email"); x.add_argument("page"); x.add_argument("--results"); x.add_argument("--out"); x.set_defaults(f=cmd_email)
     x = sp.add_parser("reminder"); x.add_argument("page"); x.add_argument("--out"); x.set_defaults(f=cmd_reminder)
     x = sp.add_parser("status"); x.add_argument("--outcome", required=True); x.set_defaults(f=cmd_status)
+    sp.add_parser("pushed").set_defaults(f=cmd_pushed)
     a = ap.parse_args()
     a.f(a)
 
