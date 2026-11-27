@@ -37,6 +37,14 @@
   .tipscard h4{margin:12px 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
   .tipscard p{margin:4px 0;font-size:15px}
   .tipscard .tt{font-weight:700}
+  .badge.lvl{background:var(--accent-soft);color:var(--accent);border-color:#d3daf3}
+  .levelbox{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.levelbox{grid-template-columns:1fr}}
+  .levelbox .lv{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#faf8f3}
+  .levelbox .t{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  .levelbox .v{font-family:var(--serif);font-size:17px;font-weight:600;margin-top:2px}
+  .levelbox .nx{font-size:14px;margin-top:4px}
+  .levelbox .lvnote{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
   /* ---------- progress ---------- */
   .progwrap{position:sticky;top:0;background:var(--paper);padding:14px 0 12px;z-index:20;
             border-bottom:1px solid var(--line);margin-bottom:26px}
@@ -201,6 +209,7 @@
     <div class="badges">
       <span class="badge" id="syncBadge">Your answers save as you type</span>
       <span class="badge" id="timerBadge">Time: 0:00</span>
+      <span class="badge lvl" id="lvlBadge"></span>
     </div>
   </header>
 
@@ -229,6 +238,7 @@
         <p id="scoreMsg"></p>
       </div>
     </div>
+    <div class="levelbox" id="levelBox"></div>
     <div class="breakdown" id="breakdown"></div>
     <div class="review" id="reviewList"></div>
     <div class="sendback" id="sendback">
@@ -265,12 +275,15 @@
    Every `label` must be a complete question sentence ending in "?".
    part types: num {correct,tol?,show} | choice {options,correct,show} | text | self
    Helpers mc()/gi()/ex()/P() are defined at the top of the block.
-   Sets A-D = SAT Math domains; E-H = SAT Reading & Writing domains. ===== */
+   Sets A-D = SAT Math domains; E-H = SAT Reading & Writing domains.
+   Every question also carries lvl:"E"|"M"|"H" (difficulty) and skill:"short skill name".
+   LEVEL_STATE = {math:{level,prevPct}, ela:{level,prevPct}} comes from `tools/sat.py plan`. ===== */
 const DATE_KEY   = "2026-11-27";
 const DATE_LABEL = "Friday, November 27, 2026";
 const TOPIC_DAY  = 1;
-const TOPIC_NAME = "Mixed Review — Starter Diagnostic";
+const TOPIC_NAME = "Starter diagnostic — all eight SAT domains";
 const STANDARDS  = "Digital SAT · Math + Reading &amp; Writing";
+const LEVEL_STATE = {math:{level:3, prevPct:null}, ela:{level:3, prevPct:null}};
 const SET_NAMES  = {A:"Math · Algebra", B:"Math · Advanced Math", C:"Math · Problem-Solving &amp; Data Analysis", D:"Math · Geometry &amp; Trigonometry",
                     E:"R&amp;W · Craft &amp; Structure", F:"R&amp;W · Information &amp; Ideas", G:"R&amp;W · Standard English Conventions", H:"R&amp;W · Expression of Ideas"};
 
@@ -297,210 +310,210 @@ const TIPS = {
 
 const QUESTIONS = [
 /* ================= MATH ================= */
-{n:1,set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
+{n:1,lvl:"E",skill:"Two-step linear equation",set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
  prompt:"If 3x + 7 = 25, what is the value of x?",
  hint:"Undo the +7 first, then undo the multiplication by 3.",
  parts:mc("What is the value of x?",["4","6","8","18"],1),
  exp:ex("Subtract 7 from both sides: <span class=\"calc\">3x = 18</span>. Divide by 3: <span class=\"calc\">x = 6</span>.","Undo operations in reverse order (add/subtract first, then multiply/divide).","Stopping at 18, which is the value of 3x, not x.")},
-{n:2,set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
+{n:2,lvl:"E",skill:"Linear model from a word problem",set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
  prompt:"A gym charges a one-time $30 sign-up fee plus $25 per month.",
  hint:"Which amount repeats every month, and which happens only once?",
  parts:mc("Which equation gives the total cost C, in dollars, after m months?",["C = 30m + 25","C = 25m + 30","C = 55m","C = 25m − 30"],1),
  exp:ex("The $25 repeats each month, so it multiplies m. The $30 happens once, so it is added: <span class=\"calc\">C = 25m + 30</span>.","In a linear model, the repeated amount is the slope (multiplies the variable); the one-time amount is the intercept.","Swapping the fee and the monthly rate.")},
-{n:3,set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
+{n:3,lvl:"M",skill:"System of equations (elimination)",set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
  prompt:"Consider this system of equations:<br>2x + y = 11<br>x − y = 1<br>The solution is (x, y).",
  hint:"Add the two equations together to eliminate y.",
  parts:gi("What is the value of x + y?",7),
  exp:ex("Add the equations: <span class=\"calc\">3x = 12</span>, so x = 4. Then y = 11 − 8 = 3. So <span class=\"calc\">x + y = 7</span>.","Always re-read what is asked at the end. Here they want the sum, not x alone.","Answering with x = 4 only.")},
-{n:4,set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
+{n:4,lvl:"M",skill:"Linear inequality (flip the sign)",set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
  prompt:"Consider the inequality 5 − 2x &lt; 11.",
  hint:"When you divide both sides by a negative number, what happens to the inequality sign?",
  parts:mc("Which inequality is equivalent to 5 − 2x < 11?",["x > −3","x < −3","x > 3","x < 3"],0),
  exp:ex("Subtract 5: <span class=\"calc\">−2x &lt; 6</span>. Divide by −2 and <b>flip the sign</b>: <span class=\"calc\">x &gt; −3</span>.","Dividing or multiplying by a negative flips the inequality.","Forgetting to flip the sign.")},
-{n:5,set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
+{n:5,lvl:"M",skill:"Line through two points (y-intercept)",set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
  prompt:"A line in the xy-plane passes through the points (1, 5) and (3, 11).",
  hint:"Find the slope first, then use one point to solve for b in y = 3x + b.",
  parts:gi("What is the y-intercept of the line?",2),
  exp:ex("Slope = <span class=\"calc\">(11 − 5)/(3 − 1) = 3</span>. Use y = 3x + b with (1, 5): 5 = 3 + b, so <span class=\"calc\">b = 2</span>.","Slope first, then plug a point into y = mx + b.","Reporting the slope (3) as the intercept.")},
-{n:6,set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
+{n:6,lvl:"H",skill:"System with no solution",set:"A",setTitle:"Math · Algebra",std:"Linear equations, inequalities & systems",
  prompt:"Consider the system:<br>4x + ky = 10<br>6x + 9y = 17<br>where k is a constant.",
  hint:"No solution means the lines are parallel. What must be true about the x- and y-coefficients?",
  parts:gi("For what value of k does the system have no solution?",6),
  exp:ex("No solution means parallel lines: the same slope but different intercepts. Match the coefficient ratios: <span class=\"calc\">4/6 = k/9</span>, so <span class=\"calc\">k = 6</span>. Check that 10/17 is not equal to 2/3, so the lines are not identical.","Infinite solutions: all ratios equal. No solution: x and y ratios equal, constants ratio different.","Forgetting to check that the lines are not the same line.")},
 
-{n:7,set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
+{n:7,lvl:"E",skill:"Evaluating a function",set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
  prompt:"Let f(x) = x² − 3x + 2.",
  hint:"Replace every x with 4, then follow order of operations.",
  parts:mc("What is the value of f(4)?",["2","4","6","10"],2),
  exp:ex("<span class=\"calc\">f(4) = 16 − 12 + 2 = 6</span>.","Square first, then multiply, then add and subtract.","Computing 4² − 3 · 4² or forgetting to square.")},
-{n:8,set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
+{n:8,lvl:"M",skill:"Quadratic: sum of the roots",set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
  prompt:"Consider the equation x² − 5x − 14 = 0.",
  hint:"Factor into two binomials, or remember that the sum of the roots is −b/a.",
  parts:mc("What is the sum of the solutions to this equation?",["−14","−5","5","14"],2),
  exp:ex("Factor: (x − 7)(x + 2) = 0, so x = 7 or x = −2, and <span class=\"calc\">7 + (−2) = 5</span>. Shortcut: the sum of the roots is <span class=\"calc\">−b/a = 5</span>.","For ax² + bx + c = 0: sum of roots = −b/a, product = c/a.","Choosing −5, which is just b.")},
-{n:9,set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
+{n:9,lvl:"M",skill:"Exponential growth (doubling)",set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
  prompt:"A population starts at 500 and doubles every 3 years.",
  hint:"How many 3-year periods are in 9 years?",
  parts:mc("What is the population after 9 years?",["1,500","2,000","4,000","13,500"],2),
  exp:ex("9 years is 3 doubling periods: <span class=\"calc\">500 × 2³ = 4,000</span>.","Count the periods, then multiply by the factor once per period.","Adding or tripling instead of doubling each period.")},
-{n:10,set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
+{n:10,lvl:"H",skill:"Algebraic identity (x + y)^2",set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
  prompt:"Suppose x² + y² = 34 and xy = 15.",
  hint:"Expand (x + y)². What three terms appear?",
  parts:gi("What is the value of (x + y)²?",64),
  exp:ex("<span class=\"calc\">(x + y)² = x² + 2xy + y² = 34 + 2(15) = 64</span>. No need to find x or y.","When a problem gives you pieces of an expansion, rebuild the expression instead of solving for variables.","Trying to solve for x and y separately.")},
-{n:11,set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
+{n:11,lvl:"H",skill:"Quadratic vertex (minimum value)",set:"B",setTitle:"Math · Advanced Math",std:"Quadratics, functions & exponentials",
  prompt:"Let f(x) = 2x² − 12x + 7.",
  hint:"The minimum of a parabola that opens up is at its vertex. Find the vertex x with −b/(2a), then find f there.",
  parts:mc("What is the minimum value of f?",["−11","−5","3","7"],0),
  exp:ex("Vertex at <span class=\"calc\">x = −b/2a = 12/4 = 3</span>. Then <span class=\"calc\">f(3) = 18 − 36 + 7 = −11</span>. Graphing in Desmos confirms it.","Location of the vertex is x; the minimum value is y (the output).","Choosing 3, which is where the minimum happens, not what it is.")},
 
-{n:12,set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
+{n:12,lvl:"E",skill:"Percent discount",set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
  prompt:"A jacket regularly costs $40 and is on sale for 25% off.",
  hint:"If you take 25% off, what percent of the price are you paying?",
  parts:mc("What is the sale price?",["$10","$30","$35","$32"],1),
  exp:ex("You pay 75%: <span class=\"calc\">40 × 0.75 = $30</span>.","\"% off\" means pay (100 − %) of the price.","Choosing $10, which is the amount saved.")},
-{n:13,set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
+{n:13,lvl:"E",skill:"Mean with a missing value",set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
  prompt:"The mean of the five numbers 4, 8, 10, 12, and x is 9.",
  hint:"Mean × number of values = the total sum.",
  parts:gi("What is the value of x?",11),
  exp:ex("The sum must be <span class=\"calc\">5 × 9 = 45</span>. The known numbers add to 34, so <span class=\"calc\">x = 45 − 34 = 11</span>.","Turn a mean into a sum: mean × count.","Dividing by 4 instead of 5.")},
-{n:14,set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
+{n:14,lvl:"M",skill:"Part-to-part ratio",set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
  prompt:"In a club, the ratio of boys to girls is 3 to 5. The club has 40 students.",
  hint:"Add the ratio parts, then find how many students are in one part.",
  parts:gi("How many students in the club are girls?",25),
  exp:ex("3 + 5 = 8 parts. <span class=\"calc\">40 ÷ 8 = 5</span> students per part. Girls: <span class=\"calc\">5 × 5 = 25</span>.","Part-to-part ratio: add parts to get the whole.","Using 5/3 or 5/40 directly.")},
-{n:15,set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
+{n:15,lvl:"M",skill:"Unit rate",set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
  prompt:"A car travels 150 miles on 5 gallons of gas.",
  hint:"Find the miles per gallon first.",
  parts:mc("At this rate, how many gallons are needed to travel 330 miles?",["9","10","11","12"],2),
  exp:ex("<span class=\"calc\">150 ÷ 5 = 30</span> miles per gallon. <span class=\"calc\">330 ÷ 30 = 11</span> gallons.","Find the unit rate, then divide the target by it.","Multiplying instead of dividing.")},
-{n:16,set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
+{n:16,lvl:"H",skill:"Probability without replacement",set:"C",setTitle:"Math · Problem-Solving & Data Analysis",std:"Ratios, percents, statistics & probability",
  prompt:"A bag has 4 red marbles and 6 blue marbles. Two marbles are drawn at random <b>without replacement</b>.",
  hint:"After the first red marble is removed, how many red and how many total marbles are left?",
  parts:mc("What is the probability that both marbles are red?",["2/15","4/25","1/5","2/5"],0),
  exp:ex("First red: 4/10. Second red (one fewer of each): 3/9. Multiply: <span class=\"calc\">12/90 = 2/15</span>.","Without replacement: the second probability changes.","Choosing 4/25, which treats the draws as independent (with replacement).")},
 
-{n:17,set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
+{n:17,lvl:"E",skill:"Pythagorean triple",set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
  prompt:"A rectangle is 12 units long and 5 units wide.",
  hint:"The diagonal is the hypotenuse of a right triangle.",
  parts:mc("What is the length of its diagonal?",["13","15","17","60"],0),
  exp:ex("<span class=\"calc\">12² + 5² = 169</span>, so the diagonal is 13 (a 5-12-13 triple).","Memorize triples: 3-4-5, 5-12-13, 8-15-17.","Adding the sides: 12 + 5 = 17.")},
-{n:18,set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
+{n:18,lvl:"M",skill:"Right-triangle trig (sine)",set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
  prompt:"In a right triangle, the legs are 9 and 12.",
  hint:"Find the hypotenuse first. SOH-CAH-TOA: sine is opposite over hypotenuse.",
  parts:mc("What is the sine of the angle opposite the leg of length 9?",["3/5","4/5","3/4","5/3"],0),
  exp:ex("The hypotenuse is 15 (3-4-5 × 3). <span class=\"calc\">sin = opposite/hypotenuse = 9/15 = 3/5</span>.","SOH-CAH-TOA. Sine uses the hypotenuse.","Choosing 3/4, which is the tangent (opposite/adjacent).")},
-{n:19,set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
+{n:19,lvl:"M",skill:"Circle equation: center and radius",set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
  prompt:"A circle in the xy-plane has the equation (x − 3)² + (y + 2)² = 49.",
  hint:"In (x − h)² + (y − k)² = r², the signs inside the parentheses are opposite of the center, and the right side is r².",
  parts:mc("What are the center and the radius of the circle?",["Center (3, −2), radius 7","Center (−3, 2), radius 7","Center (3, −2), radius 49","Center (−3, 2), radius 49"],0),
  exp:ex("The signs flip: center <span class=\"calc\">(3, −2)</span>. The right side is r² = 49, so <span class=\"calc\">r = 7</span>.","Center = (h, k) from (x − h) and (y − k). Right side = r².","Using 49 as the radius.")},
-{n:20,set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
+{n:20,lvl:"H",skill:"Volume scaling (cylinder)",set:"D",setTitle:"Math · Geometry & Trigonometry",std:"Triangles, circles, volume & right-triangle trig",
  prompt:"A cylinder's radius is doubled and its height is cut in half.",
  hint:"V = πr²h. Replace r with 2r and h with h/2.",
  parts:mc("How does the volume change?",["It is cut in half","It stays the same","It doubles","It quadruples"],2),
  exp:ex("<span class=\"calc\">V = π(2r)²(h/2) = π · 4r² · h/2 = 2πr²h</span>, which is double the original.","Substitute and simplify. Radius is squared.","Forgetting that doubling the radius quadruples the area.")},
 
 /* ================= READING & WRITING ================= */
-{n:21,set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
+{n:21,lvl:"E",skill:"Words in context",set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
  prompt:P("The scientist's findings were initially met with skepticism, but after repeated trials produced the same results, even her harshest critics were forced to ______ that her method was sound."),
  hint:"What would critics have to do when the evidence proves them wrong?",
  parts:mc("Which choice completes the text with the most logical and precise word?",["deny","concede","ignore","postpone"],1),
  exp:ex("The critics were convinced by the results, so they would admit or accept that her method was sound: <b>concede</b>. Deny and ignore go against the evidence.","Predict the word before looking at the choices.","Choosing a word that fits the grammar but not the logic.")},
-{n:22,set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
+{n:22,lvl:"M",skill:"Words in context (contrast clue)",set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
  prompt:P("Though the novel's plot is deceptively simple, its themes are ______, inviting readers to reconsider familiar ideas about loyalty and justice."),
  hint:"\"Deceptively simple\" sets up a contrast. What is the opposite of simple?",
  parts:mc("Which choice completes the text with the most logical and precise word?",["trivial","nuanced","obvious","repetitive"],1),
  exp:ex("The contrast with \"deceptively simple\" means the themes are complex and layered: <b>nuanced</b>. They invite reconsideration, so they are not trivial or obvious.","Look for contrast words (though, but, yet) and use them.","Picking \"obvious\", which repeats the idea of simple rather than contrasting it.")},
-{n:23,set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
+{n:23,lvl:"M",skill:"Overall purpose of a text",set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
  prompt:P("Octopuses were long thought to be solitary, unintelligent creatures. Yet researchers have observed them opening jars, navigating mazes, and even using coconut shells as portable shelters. Such behavior suggests problem-solving abilities far beyond what earlier scientists assumed."),
  hint:"What do \"long thought\" and \"Yet\" tell you about what the author is doing?",
  parts:mc("Which choice best describes the overall purpose of the text?",["To argue that octopuses should be kept as pets","To challenge an outdated assumption using evidence of octopus intelligence","To compare octopuses with other sea creatures","To explain how octopuses build shelters"],1),
  exp:ex("\"Long thought\" and \"Yet\" signal an old belief being overturned with evidence: <b>B</b>.","Purpose questions: ask what the author does (challenges, explains, argues), not just what the topic is.","Picking a choice about a detail (shelters) instead of the big picture.")},
-{n:24,set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
+{n:24,lvl:"M",skill:"Cross-text connections",set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
  prompt:P("Text 1: Some economists argue that remote work boosts productivity because employees avoid long commutes and office distractions.<br><br>Text 2: Another researcher found that remote teams reported weaker collaboration, which she believes could reduce innovation over time."),
  hint:"Does Text 2 deny that remote work boosts productivity, or add a different concern?",
  parts:mc("How would the researcher in Text 2 most likely respond to the argument in Text 1?",["By agreeing that commutes are the main factor","By acknowledging possible productivity gains but arguing long-term costs may offset them","By claiming that remote work has no effect on work","By arguing that home distractions are worse than commutes"],1),
  exp:ex("Text 2 does not deny productivity gains; it adds a long-term cost (reduced innovation). <b>B</b> captures that.","For cross-text questions, restate each author's position in your own words before reading the choices.","Choosing an extreme answer (\"no effect\").")},
-{n:25,set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
+{n:25,lvl:"H",skill:"Words in context (precise vocabulary)",set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
  prompt:P("The mayor's response was ______: she neither endorsed nor rejected the proposal, offering only that it deserved \"further study.\""),
  hint:"The colon introduces an explanation. What does the mayor actually commit to?",
  parts:mc("Which choice completes the text with the most logical and precise word?",["emphatic","equivocal","hostile","candid"],1),
  exp:ex("She committed to nothing. <b>Equivocal</b> means deliberately vague or noncommittal.","A colon or dash after the blank often defines the missing word.","Choosing emphatic or candid, the opposite of what the explanation describes.")},
-{n:26,set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
+{n:26,lvl:"H",skill:"Function of a sentence",set:"E",setTitle:"R&W · Craft & Structure",std:"Words in context, text purpose & cross-text connections",
  prompt:P("For decades, ecologists treated wolves as a threat to be eliminated from Yellowstone. After their reintroduction in 1995, however, elk herds shifted grazing patterns, allowing willow and aspen to regrow along streams. Some biologists now credit the wolves with restoring parts of the ecosystem. <u>Others caution that the effects are still debated.</u>"),
  hint:"Does the underlined sentence support, reject, or limit the previous claim?",
  parts:mc("Which choice best describes the function of the underlined sentence?",["It undermines the claim that wolves were once seen as harmful.","It qualifies the preceding claim by noting that the extent of the wolves' impact is not settled.","It gives an example of elk behavior.","It provides historical background on Yellowstone."],1),
  exp:ex("\"Others caution\" adds a limit to \"some biologists now credit the wolves\", so the sentence <b>qualifies</b> that claim. It does not undermine it or add history.","Name the job of the sentence (example, contrast, qualification) before reading choices.","Overreading the sentence as a rejection of the earlier claim.")},
 
-{n:27,set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
+{n:27,lvl:"E",skill:"Central idea",set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
  prompt:P("When the town of Millbrook replaced its paper library cards with a smartphone app, many residents worried that older patrons would be left behind. Instead, the library offered free weekly tutoring sessions, and within six months, card usage among residents over 65 had risen by 12 percent."),
  hint:"Summarize in one sentence: worry, solution, result.",
  parts:mc("Which choice best states the main idea of the text?",["Smartphone apps are always better than paper cards.","Millbrook's library paired a technology change with support that helped older patrons keep using it.","Older residents generally oppose new technology.","Libraries should stop issuing paper cards."],1),
  exp:ex("The text shows a worry, then a solution (tutoring), then a positive result. <b>B</b> captures all three. A and D overgeneralize; C contradicts the result.","The main idea covers the whole passage, not one detail. Beware of \"always\" and \"should\".","Choosing a broad claim the text never makes.")},
-{n:28,set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
+{n:28,lvl:"M",skill:"Inference (second variable)",set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
  prompt:P("Dr. Lee's team planted two plots of tomatoes. One plot received compost; the other did not. After eight weeks, plants in the composted plot were an average of 40 cm taller. However, Lee cautioned that the plots were in different parts of the garden, and one received more sunlight."),
  hint:"What other difference, besides compost, could explain the height gap?",
  parts:mc("Which choice most logically describes what Lee's caution suggests?",["Compost has no effect on tomato growth.","The height difference may not be due to compost alone.","The plots should be watered less.","The tomatoes in both plots were unhealthy."],1),
  exp:ex("Different sunlight is a second variable that could explain the difference. <b>B</b> is the careful conclusion; A is too strong.","Prefer the answer that stays close to the text and is not extreme.","Choosing \"no effect\", which the text does not claim.")},
-{n:29,set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
+{n:29,lvl:"M",skill:"Quantitative evidence vs. a claim",set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
  prompt:P("A survey of 200 students asked how they usually get to school: bus (90), walking (50), car (40), bike (20). A student claims that most students ride the bus."),
  hint:"\"Most\" means more than half. What is half of 200?",
  parts:mc("Which statement best uses the data to evaluate the claim?",["The claim is supported because the bus is the most common method.","The claim is not supported because bus riders (90 of 200) are fewer than half.","The claim is supported because bus riders outnumber walkers.","The claim is not supported because only 20 students bike."],1),
  exp:ex("\"Most\" means more than half. 90 of 200 is 45%, so it is not a majority, even though the bus is the most common single method (a plurality).","Check what the claim's key word really means.","Confusing \"the most common\" with \"most\".")},
-{n:30,set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
+{n:30,lvl:"H",skill:"Command of evidence (support a claim)",set:"F",setTitle:"R&W · Information & Ideas",std:"Central ideas, inferences & command of evidence",
  prompt:P("Claim: Urban green spaces improve residents' mental health."),
  hint:"Which finding links parks directly to mental health and rules out another explanation?",
  parts:mc("Which finding, if true, would most directly support the claim?",["Residents living within 300 meters of a park reported lower stress than those living farther away, even after accounting for income.","Parks in cities are often larger than parks in suburbs.","Many cities have recently built new parks.","Stress levels vary from one city to another."],0),
  exp:ex("<b>A</b> connects parks to lower stress and controls for another factor (income). The others do not link parks to mental health.","The best evidence matches the specific claim and strengthens the causal link.","Picking an answer that mentions parks but not mental health.")},
 
-{n:31,set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
+{n:31,lvl:"E",skill:"Subject-verb agreement",set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
  prompt:P("The collection of rare coins, which includes several from ancient Rome, ______ on display at the museum through March."),
  hint:"Cross out the phrase between the commas. What is the real subject?",
  parts:mc("Which choice completes the text so that it conforms to the conventions of Standard English?",["are","is","were","be"],1),
  exp:ex("The subject is \"collection\" (singular), not \"coins\". Singular present: <b>is</b>.","Cross out prepositional phrases and interrupters to find the subject.","Matching the verb to the nearest noun (coins).")},
-{n:32,set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
+{n:32,lvl:"E",skill:"Colon before a list",set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
  prompt:P("The bakery sells three kinds of bread ______ sourdough, rye, and multigrain."),
  hint:"What comes before the blank: a complete sentence or a fragment?",
  parts:mc("Which choice completes the text so that it conforms to the conventions of Standard English?",["bread;","bread:","bread,","bread and"],1),
  exp:ex("A complete sentence followed by a list needs a <b>colon</b>. A semicolon needs a full sentence on both sides; a comma alone would be incorrect.","Complete sentence + list or explanation = colon.","Using a semicolon before a list.")},
-{n:33,set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
+{n:33,lvl:"E",skill:"Possessive pronoun (their)",set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
  prompt:P("When Maria and her sister arrived at the station, ______ train had already left."),
  hint:"Whose train? Is it one owner or more than one?",
  parts:mc("Which choice completes the text so that it conforms to the conventions of Standard English?",["there","they're","their","its"],2),
  exp:ex("Two people share the train, so use the plural possessive <b>their</b>. There = place; they're = they are; its = singular.","Test with \"they are\" for they're.","Mixing up their, there, and they're.")},
-{n:34,set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
+{n:34,lvl:"M",skill:"Who vs. whom",set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
  prompt:P("The architect, ______ designed the library's glass atrium, will speak at the opening."),
  hint:"Is the missing word the subject of \"designed\" or the object?",
  parts:mc("Which choice completes the text so that it conforms to the conventions of Standard English?",["who","whom","which","whose"],0),
  exp:ex("The blank is the subject of \"designed\" and refers to a person: <b>who</b>. Use \"whom\" only for objects.","He/she = who. Him/her = whom.","Choosing \"whom\" because it sounds formal.")},
-{n:35,set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
+{n:35,lvl:"M",skill:"Comma splice (semicolon)",set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
  prompt:P("The river flooded after three days of heavy rain ______ several bridges were closed as a precaution."),
  hint:"Are both parts complete sentences on their own?",
  parts:mc("Which choice completes the text so that it conforms to the conventions of Standard English?",["rain, several","rain; several","rain several","rain, which several"],1),
  exp:ex("Both halves are complete sentences, so a period or semicolon is needed: <b>rain; several</b>. A comma alone makes a comma splice; no punctuation is a run-on.","Two complete sentences: period, semicolon, or comma + FANBOYS word.","Joining two sentences with only a comma.")},
-{n:36,set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
+{n:36,lvl:"H",skill:"Dangling modifier",set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
  prompt:P("Walking through the old orchard at dawn, ______"),
  hint:"Who is doing the walking? That person must come right after the comma.",
  parts:mc("Which choice completes the text so that it conforms to the conventions of Standard English?",["the scent of apple blossoms overwhelmed Priya.","Priya was overwhelmed by the scent of apple blossoms.","a strong scent of apple blossoms filled the air around Priya.","the apple blossoms smelled strongly to Priya."],1),
  exp:ex("The opening phrase must describe the one walking. Only <b>B</b> starts with Priya. In the others, a scent or blossoms are \"walking\".","Opening -ing phrase: the next word must be the doer.","Letting a thing (scent) walk through the orchard.")},
-{n:37,set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
+{n:37,lvl:"H",skill:"Paired commas (nonessential clause)",set:"G",setTitle:"R&W · Standard English Conventions",std:"Grammar, punctuation & sentence structure",
  prompt:P("The committee's decision, which had been delayed twice ______ surprised no one."),
  hint:"There is an opening comma before \"which\". What should match it?",
  parts:mc("Which choice completes the text so that it conforms to the conventions of Standard English?",["twice;","twice,","twice","twice:"],1),
  exp:ex("The clause \"which had been delayed twice\" is a nonessential interrupter, so it needs a closing comma: <b>twice,</b>. Use the comma test.","Interrupters need two commas (or none), never one.","Leaving out the closing comma.")},
 
-{n:38,set:"H",setTitle:"R&W · Expression of Ideas",std:"Transitions & rhetorical synthesis",
+{n:38,lvl:"E",skill:"Transition: contrast",set:"H",setTitle:"R&W · Expression of Ideas",std:"Transitions & rhetorical synthesis",
  prompt:P("Many people assume that bats are blind. ______ most bat species can see quite well, and some see better than humans in dim light."),
  hint:"Does the second sentence agree with the assumption or contradict it?",
  parts:mc("Which choice completes the text with the most logical transition?",["Likewise,","Therefore,","However,","For instance,"],2),
  exp:ex("The second sentence contradicts the common assumption, so a contrast word is needed: <b>However</b>.","Name the relationship first (contrast, cause, example, addition).","Choosing a transition that signals agreement.")},
-{n:39,set:"H",setTitle:"R&W · Expression of Ideas",std:"Transitions & rhetorical synthesis",
+{n:39,lvl:"M",skill:"Transition: sequence/outcome",set:"H",setTitle:"R&W · Expression of Ideas",std:"Transitions & rhetorical synthesis",
  prompt:P("Early designs for the bridge included a wide pedestrian walkway. ______ budget constraints led engineers to cut the walkway from the final plan."),
  hint:"The text moves from early designs to what finally happened.",
  parts:mc("Which choice completes the text with the most logical transition?",["In addition,","Specifically,","Ultimately,","Likewise,"],2),
  exp:ex("The text moves from early designs to the final outcome: <b>Ultimately</b>. \"In addition\" and \"Likewise\" suggest adding or matching ideas, but the walkway was removed.","Sequence words (ultimately, eventually, in the end) signal an outcome.","Choosing \"Specifically\", which needs a more specific restatement.")},
-{n:40,set:"H",setTitle:"R&W · Expression of Ideas",std:"Transitions & rhetorical synthesis",
+{n:40,lvl:"H",skill:"Rhetorical synthesis from notes",set:"H",setTitle:"R&W · Expression of Ideas",std:"Transitions & rhetorical synthesis",
  prompt:P("Notes:<br>• Mount Veda is the tallest peak in the Karel Range.<br>• Its elevation is 4,210 meters.<br>• It was first climbed in 1932.<br>• The first ascent was by a team of three surveyors."),
  hint:"Check each choice for BOTH goals: the height and the climbing history.",
  parts:mc("The student wants to emphasize the mountain's height and its history of being climbed. Which choice most effectively does this?",["Mount Veda, first climbed in 1932 by three surveyors, rises 4,210 meters, making it the tallest peak in the Karel Range.","Three surveyors climbed Mount Veda in 1932.","Mount Veda is in the Karel Range, which has many mountains.","The Karel Range's tallest peak was climbed by surveyors."],0),
@@ -512,12 +525,62 @@ const QUESTIONS = [
 const RESULTS_EMAIL = "patadiakd@gmail.com";   // where "Email my results" sends
 const RESULTS_TO_LABEL = "Dad";
 
+/* ===== LEVEL SYSTEM — stable. tools/sat.py applies exactly the same rule. =====
+   Each section (Math, Reading & Writing) has its own level, 1-5.
+   Score for levelling = right answers / questions in the section, where a right
+   answer after opening the hint counts half and a skip counts zero.
+   Up one level:   85%+ on this set, or 75%+ on this set AND the previous set at this level.
+   Down one level: under 50% on this set, or under 60% on this set AND the previous set.
+   Otherwise stay. Never more than one level per set. */
+const LEVEL_NAMES = {1:"Foundation", 2:"Building", 3:"Core", 4:"Advanced", 5:"Top"};
+const SECTION_LABEL = {math:"Math", ela:"Reading & Writing"};
+const SECTION_OF = s => ("ABCD".indexOf(s) >= 0 ? "math" : "ela");
+const fmtEff = x => String(Math.round(x * 2) / 2);
+const decodeEnt = s => { const el = document.createElement("textarea"); el.innerHTML = String(s); return el.value; };
+function levelState(sec){
+  const ls = (typeof LEVEL_STATE !== "undefined" && LEVEL_STATE && LEVEL_STATE[sec]) || {};
+  return {level: ls.level || 3, prevPct: (typeof ls.prevPct === "number" ? ls.prevPct : null)};
+}
+function nextLevel(level, pct, prevPct){
+  const e = 1e-9, hasPrev = typeof prevPct === "number";
+  if(pct >= 0.85 - e || (pct >= 0.75 - e && hasPrev && prevPct >= 0.75 - e)) return Math.min(5, level + 1);
+  if(pct < 0.50 - e || (pct < 0.60 - e && hasPrev && prevPct < 0.60 - e)) return Math.max(1, level - 1);
+  return level;
+}
+function sectionStats(perQ){
+  const out = {};
+  ["math", "ela"].forEach(sec => {
+    const qs = perQ.filter(p => SECTION_OF(p.set) === sec);
+    const s = {n: qs.length, right: 0, eff: 0, hints: 0, skipped: 0,
+               byLvl: {E:{r:0,t:0}, M:{r:0,t:0}, H:{r:0,t:0}}};
+    qs.forEach(p => {
+      const ok = !p.skipped && p.autoTotal > 0 && p.autoRight === p.autoTotal;
+      if(ok){ s.right++; s.eff += p.hint ? 0.5 : 1; }
+      if(p.hint && !p.skipped) s.hints++;
+      if(p.skipped) s.skipped++;
+      const L = s.byLvl[p.lvl] || (s.byLvl[p.lvl || "?"] = {r:0, t:0});
+      L.t++; if(ok) L.r++;
+    });
+    s.pct = s.n ? s.eff / s.n : 0;
+    const ls = levelState(sec);
+    s.level = ls.level;
+    s.next = nextLevel(ls.level, s.pct, ls.prevPct);
+    out[sec] = s;
+  });
+  return out;
+}
+
 /* header */
 document.getElementById("hDate").textContent  = DATE_LABEL;
-document.getElementById("hTopic").textContent = `Day ${TOPIC_DAY} · ${TOPIC_NAME}`;
+document.getElementById("hTopic").textContent = `Day ${TOPIC_DAY} · ${decodeEnt(TOPIC_NAME)}`;
 document.getElementById("hMeta").textContent  =
-  `${QUESTIONS.length} questions · ${STANDARDS} · Calculator allowed on all math (use Desmos)`;
+  `${QUESTIONS.length} questions · ${decodeEnt(STANDARDS)} · Calculator allowed on all math (use Desmos) · Target pace: about 32 min Math + 24 min R&W`;
 document.title = `SAT Prep — ${DATE_LABEL}`;
+(function(){
+  const m = levelState("math"), r = levelState("ela");
+  const lb = document.getElementById("lvlBadge");
+  if(lb) lb.textContent = `Math Level ${m.level} · R&W Level ${r.level}`;
+})();
 
 /* tips of the day */
 (function(){
@@ -920,7 +983,7 @@ function grade(isRestore){
                      ${selfHtml}`;
     res.classList.add("show");
 
-    perQ.push({n:q.n, set:q.set, setTitle:q.setTitle, std:q.std, autoRight, autoTotal,
+    perQ.push({n:q.n, set:q.set, setTitle:q.setTitle, std:q.std, lvl:q.lvl || "", skill:q.skill || "", autoRight, autoTotal,
                selfTotal, skipped:isSkip, hint: !!hintsUsed[q.n]});
   });
 
@@ -1007,6 +1070,17 @@ function renderScore(perQ){
         <div class="v">${bySet[k].t ? bySet[k].r + " / " + bySet[k].t : "self-check"}</div></div>`
     ).join("");
 
+  const ssL = sectionStats(perQ);
+  document.getElementById("levelBox").innerHTML = ["math", "ela"].map(sec => {
+    const s = ssL[sec]; if(!s.n) return "";
+    const nx = s.next > s.level ? `moves up to <b>Level ${s.next} · ${LEVEL_NAMES[s.next]}</b> &uarr;`
+             : s.next < s.level ? `eases to <b>Level ${s.next} · ${LEVEL_NAMES[s.next]}</b>`
+             : `stays at <b>Level ${s.level} · ${LEVEL_NAMES[s.level]}</b>`;
+    return `<div class="lv"><div class="t">${SECTION_LABEL[sec]} · Level ${s.level}</div>
+      <div class="v">${s.right}/${s.n} right${s.hints ? ` · ${fmtEff(s.eff)} counting hints` : ""} (${Math.round(s.pct * 100)}%)</div>
+      <div class="nx">Next set: ${nx}</div></div>`;
+  }).join("") + `<div class="lvnote">Each section has its own level. 85%+ moves it up (or 75%+ two sets in a row); under 50% (or under 60% twice) eases it. A right answer after opening a hint counts half, and a skip counts zero.</div>`;
+
   const missed = att.filter(p => p.autoTotal && p.autoRight < p.autoTotal).map(p => p.n);
   const written = QUESTIONS.filter(q => q.parts.some(p => p.type === "self")).map(q => q.n);
   const link = n => `<a href="#q${n}">Q${n}</a>`;
@@ -1057,33 +1131,39 @@ function buildSendBack(perQ, right, total, missed, skippedQs){
     : lastQ.autoTotal ? `Final question (Q${lastQ.n}): ${lastQ.autoRight}/${lastQ.autoTotal}${lastQ.hint ? " (used the hint)" : " (no hint)"}`
     : `Final question (Q${lastQ.n}): written answer`;
 
+  const ss = sectionStats(perQ);
+  const okQ = p => !p.skipped && p.autoTotal > 0 && p.autoRight === p.autoTotal;
+  const dl = s => ["E", "M", "H"].map(L => `${L} ${s.byLvl[L].r}/${s.byLvl[L].t}`).join(", ");
   const domMap = {};
-  perQ.forEach(p => { if(p.skipped) return; const k = (SET_NAMES[p.set]||p.set).replace(/&amp;/g,"&");
-    (domMap[k] = domMap[k] || {r:0,t:0}); domMap[k].r += p.autoRight; domMap[k].t += p.autoTotal; });
-  const domStr = "By domain: " + Object.keys(domMap).map(k => `${k} ${domMap[k].r}/${domMap[k].t}`).join("; ");
+  perQ.forEach(p => { const k = (SET_NAMES[p.set] || p.set).replace(/&amp;/g, "&");
+    (domMap[k] = domMap[k] || {r:0, t:0}); domMap[k].t++; if(okQ(p)) domMap[k].r++; });
+  const review = perQ.filter(p => !okQ(p)).map(p => `Q${p.n} ${p.skill || p.std || ""}${p.skipped ? " (skipped)" : ""}`);
+  const nxt = s => s.next > s.level ? `moves up to ${s.next}` : s.next < s.level ? `eases to ${s.next}` : `stays at ${s.level}`;
+  const secLine = (lab, s) => `${lab}: ${s.right}/${s.n} right, ${fmtEff(s.eff)} counting hints (${Math.round(s.pct * 100)}%), level ${nxt(s)}`;
+  /* CODE is what the daily task reads. Mail apps wrap long lines and people
+     edit emails, so it is whitespace-proof: the reader strips all spaces and
+     newlines before parsing. Per question: number, c/w/s (right/wrong/skipped),
+     then h if the hint was opened. */
+  const code = `CODE[d=${DATE_KEY};lv=${ss.math.level}.${ss.ela.level};q=` +
+    perQ.map(p => p.n + (p.skipped ? "s" : (okQ(p) ? "c" : "w")) + (p.hint && !p.skipped ? "h" : "")).join("") + `]`;
   const lines = [
     `SAT Prep (D) — ${DATE_LABEL}`,
-    `Topic: ${TOPIC_NAME}`,
+    `Focus: ${String(TOPIC_NAME).replace(/&amp;/g, "&")}`,
+    `Levels this set: Math ${ss.math.level}, R&W ${ss.ela.level}`,
     ``,
     `Score: ${right} / ${total}` + ((skippedQs && skippedQs.length) ? ` (out of what he attempted)` : ``),
+    secLine("Math", ss.math),
+    secLine("R&W", ss.ela),
     timeStr ? `Time: ${timeStr}` : null,
-    `Hints opened: ${hintQs.length}` + (hintQs.length ? ` — on ${hintQs.map(n => "Q"+n).join(", ")}` : ``),
-    autoQs.length ? `Unaided: ${cleanQs} of ${autoQs.length} graded questions fully right with no hint` : null,
-    challengeStr,
-    missed.length ? `Missed: ${missed.map(n => "Q"+n).join(", ")}` : `Missed: none`,
-    (skippedQs && skippedQs.length)
-      ? `Skipped (hadn't learned yet): ${skippedQs.map(p => "Q" + p.n + " — " + (p.setTitle || "") + (p.std ? " [" + p.std + "]" : "")).join("; ")}`
-      : `Skipped: none`,
-    writtenBits.length ? `Written answers: ${writtenBits.join("; ")}` : null,
+    `Hints opened: ${hintQs.length}` + (hintQs.length ? ` — on ${hintQs.map(n => "Q" + n).join(", ")}` : ``),
+    missed.length ? `Missed: ${missed.map(n => "Q" + n).join(", ")}` : `Missed: none`,
+    (skippedQs && skippedQs.length) ? `Skipped: ${skippedQs.map(p => "Q" + p.n).join(", ")}` : `Skipped: none`,
+    `By difficulty: Math ${dl(ss.math)} | R&W ${dl(ss.ela)}`,
+    `By domain: ` + Object.keys(domMap).map(k => `${k} ${domMap[k].r}/${domMap[k].t}`).join("; "),
+    review.length ? `To review: ${review.join("; ")}` : `To review: nothing missed`,
     ``,
-    domStr,
-    ``,
-    `Skill per question: ` + perQ.map(p => `Q${p.n} ${(p.skipped?"skipped":(p.autoTotal?(p.autoRight===p.autoTotal?"right":"WRONG"):"written"))} [${(QUESTIONS[p.n-1]||{}).std||""}]`).join("; "),
-    ``,
-    `Per question: ` + perQ.map(p => `Q${p.n} ` + (p.skipped ? "skipped" : (p.autoTotal ? p.autoRight+"/"+p.autoTotal : "written")) + (p.hint && !p.skipped ? " (hint)" : "")).join(", "),
-    `Standards: ` + perQ.map(p => `Q${p.n} ${p.std || "—"}`).join(", "),
-    ``,
-    `(Sent from the SAT practice page)`
+    code,
+    `(Sent from the SAT practice page. Please leave the CODE line as it is.)`
   ].filter(x => x !== null);
 
   const text = lines.join("\n");
